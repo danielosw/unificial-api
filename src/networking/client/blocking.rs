@@ -51,7 +51,11 @@ pub fn create_client(useragent: &str) -> Result<Client, reqwest::Error> {
 /// ```
 pub fn get_page(url: &str, client: &Client) -> Result<reqwest::blocking::Response, reqwest::Error> {
     println!("Did request to {}", url);
-    let response = client.get(url).send().expect("Get request failed");
+    let response = client.get(url).send().unwrap_or_else(|e| {
+        sleep(time::Duration::from_secs(5));
+        println!("Request failed with error: {}. Retrying...", e);
+        client.get(url).send().expect("Request failed again")
+    });
     println!("{}", response.status());
 
     match response.status() {
